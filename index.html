@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Treasure Hunt Challenge</title>
+
+<style>
+:root {
+  --navy:#14213d;
+  --blue:#2563eb;
+  --gold:#f4b942;
+  --green:#168653;
+  --red:#c0392b;
+}
+
+* {
+  box-sizing:border-box;
+}
+
+body {
+  margin:0;
+  min-height:100vh;
+  font-family:Arial,Helvetica,sans-serif;
+  color:var(--navy);
+  background:linear-gradient(135deg,#eaf2ff,#fff8e8);
+}
+
+.page {
+  max-width:1000px;
+  margin:0 auto;
+  padding:22px 16px 40px;
+}
+
+header {
+  text-align:center;
+  margin-bottom:18px;
+}
+
+h1 {
+  margin:4px 0 8px;
+  font-size:clamp(1.7rem,4vw,2.6rem);
+}
+
+header p {
+  margin:0;
+  color:#52627a;
+}
+
+.panel {
+  background:white;
+  border-radius:18px;
+  padding:20px;
+  box-shadow:0 8px 28px #1b35551a;
+  margin-bottom:16px;
+}
+
+.topline {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:10px;
+  align-items:center;
+}
+
+.badge {
+  background:#edf3ff;
+  color:#1749a5;
+  padding:8px 12px;
+  border-radius:999px;
+  font-weight:bold;
+}
+
+.progress {
+  height:12px;
+  background:#e8edf5;
+  border-radius:99px;
+  overflow:hidden;
+  margin:14px 0 4px;
+}
+
+.bar {
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,#2563eb,#21a179);
+  transition:width .25s;
+}
+
+#instruction {
+  font-size:1.18rem;
+  line-height:1.5;
+  margin:10px 0 6px;
+}
+
+#hint {
+  color:#59677b;
+  line-height:1.45;
+  min-height:22px;
+}
+
+#feedback {
+  min-height:28px;
+  font-weight:bold;
+  color:var(--green);
+  margin-top:8px;
+}
+
+#playArea {
+  min-height:330px;
+  border:2px dashed #cbd6e5;
+  border-radius:16px;
+  background:linear-gradient(180deg,#fbfdff,#f1f6ff);
+  position:relative;
+  overflow:hidden;
+  padding:18px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+button {
+  border:0;
+  border-radius:11px;
+  padding:12px 18px;
+  font-weight:bold;
+  font-size:1rem;
+  cursor:pointer;
+  background:var(--blue);
+  color:white;
+}
+
+button:hover {
+  filter:brightness(.94);
+}
+
+button.secondary {
+  background:#e8eef8;
+  color:var(--navy);
+}
+
+.controls {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  justify-content:center;
+  margin-top:16px;
+}
+
+.target {
+  user-select:none;
+  -webkit-user-select:none;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  font-weight:bold;
+}
+
+.treasure {
+  width:100px;
+  height:100px;
+  border-radius:24px;
+  background:var(--gold);
+  border:4px solid #d18a13;
+  font-size:3.2rem;
+  box-shadow:0 7px 0 #bd7b10;
+}
+
+.chest {
+  width:160px;
+  height:120px;
+  background:#a96732;
+  border:7px solid #71401f;
+  border-radius:18px;
+  color:white;
+  font-size:3.4rem;
+  box-shadow:0 8px 0 #613416;
+}
+
+.clue {
+  width:160px;
+  min-height:100px;
+  border-radius:14px;
+  background:#dceafe;
+  border:3px solid #6596df;
+  color:#1749a5;
+  padding:12px;
+}
+
+#dragItem {
+  width:86px;
+  height:86px;
+  border-radius:18px;
+  background:#f5c451;
+  border:4px solid #d18a13;
+  font-size:2.8rem;
+  cursor:grab;
+  touch-action:none;
+  position:absolute;
+  left:12%;
+  top:42%;
+  z-index:2;
+}
+
+#dropZone {
+  width:180px;
+  height:145px;
+  border:4px dashed #168653;
+  border-radius:18px;
+  background:#e5f7ed;
+  color:#168653;
+  font-weight:bold;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:absolute;
+  right:8%;
+  top:34%;
+  padding:10px;
+}
+
+#dropZone.over {
+  background:#c7f0d8;
+}
+
+.scrollbox {
+  width:min(520px,90%);
+  height:230px;
+  overflow-y:auto;
+  border:3px solid #8ba9d6;
+  border-radius:14px;
+  background:white;
+  padding:16px;
+  text-align:center;
+}
+
+.scrollitem {
+  height:150px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:1.2rem;
+  border-radius:12px;
+  margin:12px 0;
+  background:#edf3ff;
+}
+
+.scrollitem:last-child {
+  background:#fff0c9;
+  font-size:2rem;
+}
+
+.hidden {
+  display:none !important;
+}
+
+.welcome,
+.finish {
+  text-align:center;
+  max-width:650px;
+}
+
+.welcome .big,
+.finish .big {
+  font-size:4rem;
+}
+
+.small {
+  font-size:.9rem;
+  color:#64748b;
+}
+
+  color:#6b7789;
+  font-size:.85rem;
+  margin-top:18px;
+}
+
+@media(max-width:560px) {
+  #playArea {
+    min-height:360px;
+  }
+
+  #dropZone {
+    right:4%;
+    width:145px;
+  }
+
+  #dragItem {
+    left:5%;
+  }
+
+  .panel {
+    padding:15px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="page">
+
+<header>
+  <h1>🏆 The Digital Treasure Hunt Challenge</h1>
+  <p>Basic 8 • Learn and practise six essential mouse skills</p>
+</header>
+
+<section class="panel">
+
+  <div class="topline">
+    <span class="badge" id="levelBadge">Welcome, Treasure Hunter!</span>
+    <span class="badge" id="score">Score: 0 / 60</span>
+  </div>
+
+  <div class="progress">
+    <div class="bar" id="bar"></div>
+  </div>
+
+  <div class="topline small">
+    <span id="progressText">Ready to begin</span>
+    <span>6 challenges • 10 points each</span>
+  </div>
+
+  <p id="instruction">
+    Your mission is to complete six mouse challenges and collect all the treasure.
+  </p>
+
+  <div id="hint">
+    Use a computer mouse. Follow the instruction shown for each challenge.
+  </div>
+
+  <div id="feedback" aria-live="polite"></div>
+
+</section>
+
+<section id="playArea" class="panel" aria-label="Game area">
+
+  <div id="welcome" class="welcome">
+    <div class="big">🗺️💎</div>
+
+    <h2>Are you ready for the hunt?</h2>
+
+    <p>
+      Complete each task to become a Mouse Skills Champion.
+      Each successful task earns 10 points.
+    </p>
+
+    <button id="startBtn">Start the Treasure Hunt</button>
+  </div>
+
+  <div id="movementTarget"
+       class="target treasure hidden"
+       title="Move the pointer here">💎</div>
+
+  <button id="singleTarget"
+          class="target treasure hidden"
+          aria-label="Click the treasure once">💎</button>
+
+  <button id="doubleTarget"
+          class="target chest hidden"
+          aria-label="Double-click the treasure chest">🧰</button>
+
+  <div id="rightTarget" class="target clue hidden">
+    🔎<br>Secret clue
+  </div>
+
+  <div id="dragItem" class="target hidden"
+       aria-label="Treasure to drag">💎</div>
+
+  <div id="dropZone" class="hidden">
+    DROP THE TREASURE HERE
+  </div>
+
+  <div id="scrollBox" class="scrollbox hidden">
+
+    <h3>Search the ancient scroll</h3>
+
+    <div class="scrollitem">
+      Keep scrolling down to explore the clues...
+    </div>
+
+    <div class="scrollitem">
+      You are getting closer. Keep going!
+    </div>
+
+    <div class="scrollitem">
+      🎉 FINAL TREASURE FOUND! 🎉
+    </div>
+
+  </div>
+
+  <div id="finish" class="finish hidden">
+
+    <div class="big">🏆🎉</div>
+
+    <h2>Congratulations, Mouse Skills Champion!</h2>
+
+    <p>You have completed all six challenges.</p>
+
+    <h2 id="finalScore">Final score: 60 / 60</h2>
+
+    <button id="restartBtn">Play Again</button>
+
+  </div>
+
+</section>
+
+<div class="controls">
+
+  <button id="soundBtn" class="secondary" type="button">
+    🔊 Sound: On
+  </button>
+
+  <button id="restartSmall" class="secondary" type="button">
+    ↻ Restart Game
+  </button>
+
+</div>
+
+<footer>
+  Digital Treasure Hunt Challenge • A classroom practice game for Basic 8 learners
+</footer>
+
+</div>
+
+<script>
+(() => {
+
+  const $ = id => document.getElementById(id);
+
+  const els = [
+    "welcome",
+    "movementTarget",
+    "singleTarget",
+    "doubleTarget",
+    "rightTarget",
+    "dragItem",
+    "dropZone",
+    "scrollBox",
+    "finish"
+  ];
+
+  let level = -1;
+  let points = 0;
+  let soundOn = true;
+  let audioContext = null;
+  let firstTapAt = 0;
+  let dragActive = false;
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+  let scrollStart = 0;
+  let movementStarted = false;
+  let completed = false;
+
+  const challenges = [
+
+    {
+      name:"Find the Hidden Treasure",
+      instruction:"CHALLENGE 1: MOUSE MOVEMENT — Move your mouse pointer onto the shining treasure.",
+      hint:"Move the mouse gently. Do not click. The pointer must reach the diamond."
+    },
+
+    {
+      name:"Click to Collect",
+      instruction:"CHALLENGE 2: SINGLE-CLICKING — Click the treasure one time using the left mouse button.",
+      hint:"A single-click means pressing and releasing the left mouse button once."
+    },
+
+    {
+
+footer {
+  text-align:center;
+
+ name:"Unlock the Treasure Chest",
+      instruction:"CHALLENGE 3: DOUBLE-CLICKING — Double-click the treasure chest quickly.",
+      hint:"A double-click is two quick presses of the left mouse button on the same object."
+    },
+
+    {
+      name:"Discover the Secret Clue",
+      instruction:"CHALLENGE 4: RIGHT-CLICKING — Right-click the secret clue using the right mouse button.",
+      hint:"Press and release the right mouse button once while the pointer is on the clue."
+    },
+
+    {
+      name:"Move the Treasure Home",
+      instruction:"CHALLENGE 5: DRAGGING AND DROPPING — Hold the left mouse button on the diamond, move it into the green box, then release.",
+      hint:"Keep holding the left button while moving the mouse. Release only when the diamond is inside the box."
+    },
+
+    {
+      name:"Search for the Final Treasure",
+      instruction:"CHALLENGE 6: SCROLLING — Use the mouse wheel to scroll through the ancient scroll and find the final treasure.",
+      hint:"Roll the mouse wheel down or up while the pointer is over the scroll area."
+    }
+
+  ];
+
+  function beep(freq=650, duration=0.12) {
+
+    if (!soundOn) return;
+
+    try {
+
+      audioContext = audioContext ||
+        new (window.AudioContext || window.webkitAudioContext)();
+
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      osc.frequency.value = freq;
+      osc.type = "sine";
+
+      gain.gain.value = 0.07;
+
+      osc.connect(gain);
+      gain.connect(audioContext.destination);
+
+      osc.start();
+
+      gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioContext.currentTime + duration
+      );
+
+      osc.stop(audioContext.currentTime + duration);
+
+    } catch(e) {}
+
+  }
+
+  function showOnly(id) {
+
+    els.forEach(x => {
+      $(x).classList.toggle("hidden", x !== id);
+    });
+
+  }
+
+  function updateHeader() {
+
+    $("score").textContent = Score: ${points} / 60;
+
+    $("bar").style.width =
+      ${Math.max(0, level + 1) / 6 * 100}%;
+
+    $("progressText").textContent =
+      level < 0 ? "Ready to begin" :
+      Challenge ${Math.min(level+1,6)} of 6;
+
+  }
+
+  function say(message, good=true) {
+
+    $("feedback").textContent = message;
+
+    $("feedback").style.color =
+      good ? "#168653" : "#c0392b";
+
+  }
+
+  function startGame() {
+
+    level = 0;
+    points = 0;
+    completed = false;
+    firstTapAt = 0;
+    movementStarted = false;
+
+    $("feedback").textContent = "";
+
+    updateHeader();
+    loadLevel();
+
+  }
+
+  function loadLevel() {
+
+    dragActive = false;
+    firstTapAt = 0;
+
+    updateHeader();
+
+    $("levelBadge").textContent =
+      level < 6 ?
+      Level ${level+1}: ${challenges[level].name} :
+      "Completed!";
+
+    $("instruction").textContent =
+      challenges[level].instruction;
+
+    $("hint").textContent =
+      challenges[level].hint;
+
+    say("Your challenge is waiting. Good luck!");
+
+    const ids = [
+      "movementTarget",
+      "singleTarget",
+      "doubleTarget",
+      "rightTarget",
+      "dragItem",
+      "scrollBox"
+    ];
+
+    showOnly(ids[level]);
+
+    if (level === 4) {
+
+      $("dragItem").style.left = "12%";
+      $("dragItem").style.top = "42%";
+
+      $("dropZone").classList.remove("hidden");
+
+    }
+
+    if (level === 5) {
+
+      $("scrollBox").scrollTop = 0;
+      scrollStart = 0;
+
+    }
+
+  }
+
+  function completeLevel(message) {
+
+    if (completed) return;
+
+    points += 10;
+
+    say(message, true);
+    beep(850, .18);
+
+    completed = true;
+
+    updateHeader();
+
+    setTimeout(() => {
+
+      if (level < 5) {
+
+        level++;
+        completed = false;
+        loadLevel();
+
+      } else {
+
+        finishGame();
+
+      }
+
+    }, 1100);
+
+  }
+
+  function finishGame() {
+
+    showOnly("finish");
+
+    $("levelBadge").textContent =
+      "Treasure Hunt Completed!";
+
+    $("instruction").textContent =
+      "You have mastered all six mouse operations.";
+
+    $("hint").textContent =
+      "Excellent effort. You are a Mouse Skills Champion!";
+
+    $("finalScore").textContent =
+      Final score: ${points} / 60;
+
+    $("progressText").textContent ="All 6 challenges completed";
+
+    $("bar").style.width = "100%";
+
+    $("score").textContent =
+      Score: ${points} / 60;
+
+    beep(980,.25);
+
+    setTimeout(() => beep(1200,.3),180);
+
+  }
+
+  $("startBtn").addEventListener("click", startGame);
+
+  $("restartBtn").addEventListener("click", startGame);
+
+  $("restartSmall").addEventListener("click", startGame);
+
+  $("soundBtn").addEventListener("click", () => {
+
+    soundOn = !soundOn;
+
+    $("soundBtn").textContent =
+      soundOn ? "🔊 Sound: On" : "🔇 Sound: Off";
+
+    if (soundOn) beep();
+
+  });
+
+  // CHALLENGE 1: MOUSE MOVEMENT
+
+  $("movementTarget").addEventListener("mouseenter", () => {
+
+    if (level === 0 && !completed) {
+
+      completeLevel(
+        "Well done! You moved the pointer onto the treasure."
+      );
+
+    }
+
+  });
+
+  // CHALLENGE 2: SINGLE-CLICKING
+
+  $("singleTarget").addEventListener("click", () => {
+
+    if (level === 1 && !completed) {
+
+      completeLevel(
+        "Excellent! You performed a single-click."
+      );
+
+    }
+
+  });
+
+  // CHALLENGE 3: DOUBLE-CLICKING
+
+  $("doubleTarget").addEventListener("click", () => {
+
+    if (level !== 2 || completed) return;
+
+    const now = Date.now();
+
+    if (firstTapAt && now - firstTapAt <= 650) {
+
+      completeLevel(
+        "Fantastic! You unlocked the chest with a double-click."
+      );
+
+    } else {
+
+      firstTapAt = now;
+
+      say(
+        "Good! Now click the chest once more quickly.",
+        true
+      );
+
+      beep(550);
+
+      setTimeout(() => {
+
+        if (
+          level === 2 &&
+          !completed &&
+          firstTapAt &&
+          Date.now()-firstTapAt > 650
+        ) {
+
+          firstTapAt = 0;
+
+          say(
+            "The two clicks were too far apart. Try the double-click again.",
+            false
+          );
+
+        }
+
+      }, 700);
+
+    }
+
+  });
+
+  // CHALLENGE 4: RIGHT-CLICKING
+
+  $("rightTarget").addEventListener("contextmenu", event => {
+
+    event.preventDefault();
+
+    if (level === 3 && !completed) {
+
+      completeLevel(
+        "Great! You successfully used the right mouse button."
+      );
+
+    }
+
+  });
+
+  // CHALLENGE 5: DRAGGING AND DROPPING
+
+  const drag = $("dragItem");
+  const zone = $("dropZone");
+  const area = $("playArea");
+
+  drag.addEventListener("pointerdown", event => {
+
+    if (level !== 4  completed  event.button !== 0) return;
+
+    dragActive = true;
+
+    drag.setPointerCapture(event.pointerId);
+
+    const r = drag.getBoundingClientRect();
+
+    dragOffsetX = event.clientX - r.left;
+    dragOffsetY = event.clientY - r.top;
+
+    drag.style.cursor = "grabbing";
+
+    event.preventDefault();
+
+  });
+
+  drag.addEventListener("pointermove", event => {
+
+    if (!dragActive || level !== 4) return;
+
+    const a = area.getBoundingClientRect();
+
+    const x = event.clientX - a.left - dragOffsetX;
+    const y = event.clientY - a.top - dragOffsetY;
+
+    drag.style.left =
+      ${Math.max(0,Math.min(a.width-drag.offsetWidth,x))}px;
+
+    drag.style.top =
+      ${Math.max(0,Math.min(a.height-drag.offsetHeight,y))}px;
+
+    const d = zone.getBoundingClientRect();
+    const t = drag.getBoundingClientRect();
+
+    const inside =
+      t.left+t.width/2 > d.left &&
+      t.left+t.width/2 < d.right &&
+      t.top+t.height/2 > d.top &&
+      t.top+t.height/2 < d.bottom;
+
+    zone.classList.toggle("over", inside);
+
+  });
+
+  drag.addEventListener("pointerup", () => {
+
+    if (!dragActive || level !== 4) return;
+
+    dragActive = false;
+
+    drag.style.cursor = "grab";
+
+    zone.classList.remove("over");
+
+    const d = zone.getBoundingClientRect();
+    const t = drag.getBoundingClientRect();
+
+    const inside =
+      t.left+t.width/2 > d.left &&
+      t.left+t.width/2 < d.right &&
+      t.top+t.height/2 > d.top &&
+      t.top+t.height/2 < d.bottom;
+
+    if (inside) {
+
+      completeLevel(
+        "Brilliant! You dragged and dropped the treasure in the correct place."
+      );
+
+    } else {
+
+      say(
+        "Try again. Drop the diamond inside the green box.",
+        false
+      );
+
+    }
+
+  });
+
+  // CHALLENGE 6: SCROLLING
+
+  $("scrollBox").
+    addEventListener("scroll", () => {
+
+    if (
+      level === 5 &&
+      !completed &&
+      $("scrollBox").scrollTop > 15
+    ) {
+
+      scrollStart = $("scrollBox").scrollTop;
+
+      if (
+        $("scrollBox").scrollTop +
+        $("scrollBox").clientHeight >=
+        $("scrollBox").scrollHeight - 5
+      ) {
+
+        completeLevel(
+          "You found it! You used the scroll wheel to reach the final treasure."
+        );
+
+      } else {
+
+        say(
+          "Good scrolling! Continue until you reach the final treasure.",
+          true
+        );
+
+      }
+
+    }
+
+  });
+
+  $("scrollBox").addEventListener("wheel", () => {
+
+    if (level === 5 && !completed) {
+
+      setTimeout(() => {
+
+        if (
+          $("scrollBox").scrollTop +
+          $("scrollBox").clientHeight >=
+          $("scrollBox").scrollHeight - 5
+        ) {
+
+          completeLevel(
+            "You found it! You used the scroll wheel to reach the final treasure."
+          );
+
+        }
+
+      }, 80);
+
+    }
+
+  }, {passive:true});
+
+  updateHeader();
+
+})();
+</script>
+
+</body>
+</html>
